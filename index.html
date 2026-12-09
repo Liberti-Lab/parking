@@ -18,10 +18,12 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="bee.png">
   <style>
-    /* --pulse breathes on its own; --boost rises on hover and press.
-       Registering them lets the browser animate them smoothly. */
-    @property --pulse { syntax: "<number>"; inherits: false; initial-value: 0.3; }
-    @property --boost { syntax: "<number>"; inherits: false; initial-value: 0; }
+    /* Glow strength, where 1 is full: --pulse breathes between 0.25 and 0.5
+       at rest; --level holds 0.75 on hover and 1 while pressed. The glow
+       uses whichever is higher. Registering them lets the browser animate
+       them smoothly. */
+    @property --pulse { syntax: "<number>"; inherits: false; initial-value: 0.25; }
+    @property --level { syntax: "<number>"; inherits: false; initial-value: 0; }
 
     html, body { height: 100%; margin: 0; }
     body {
@@ -52,24 +54,24 @@
     main a img {
       width: 100%;
       height: auto;
-      --g: calc(var(--pulse) + var(--boost));
+      --g: max(var(--pulse), var(--level));
       /* A white glow cut to the logo's own shape: a tight inner halo
          and a wider soft one. */
       filter:
-        drop-shadow(0 0 calc(var(--g) * 0.5vmin) rgba(255, 255, 255, calc(var(--g) * 0.7)))
-        drop-shadow(0 0 calc(var(--g) * 1.8vmin) rgba(255, 255, 255, calc(var(--g) * 0.45)));
-      animation: glow-pulse 4s ease-in-out infinite alternate;
-      transition: --boost 0.45s ease, transform 0.45s ease;
+        drop-shadow(0 0 calc(0.3vmin + var(--g) * 0.45vmin) rgba(255, 255, 255, calc(var(--g) * 1)))
+        drop-shadow(0 0 calc(1vmin + var(--g) * 1.7vmin) rgba(255, 255, 255, calc(var(--g) * 0.65)));
+      animation: glow-pulse 1.5s ease-in-out infinite alternate;
+      transition: --level 0.35s ease, transform 0.35s ease;
     }
-    /* Hover (or keyboard focus): stronger. */
+    /* Hover (or keyboard focus): a steady 75%. */
     main a:hover img,
     main a:focus-visible img {
-      --boost: 0.5;
+      --level: 0.75;
       transform: scale(1.03);
     }
-    /* Pressed: strongest; on release it eases back to the hover level. */
+    /* Pressed: 100%; on release it eases back to the hover level. */
     main a:active img {
-      --boost: 1;
+      --level: 1;
       transform: scale(1.06);
       transition-duration: 0.12s;
     }
@@ -78,11 +80,11 @@
       outline-offset: 4px;
     }
     @keyframes glow-pulse {
-      from { --pulse: 0.15; }
+      from { --pulse: 0.25; }
       to   { --pulse: 0.5; }
     }
     @media (prefers-reduced-motion: reduce) {
-      main a img { animation: none; transition: none; }
+      main a img { animation: none; --pulse: 0.4; transition: none; }
     }
   </style>
 </head>
