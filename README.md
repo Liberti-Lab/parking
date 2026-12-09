@@ -18,4 +18,4 @@ It is temporary. When the website launches, the custom domain moves to the websi
 
 ## Image credits
 
-All images are the Liberti Lab's own artwork, made for the lab and used with permission: the "We'll bee right back!" illustration (`bee-right-back.jpg` and `bee-right-back-share.jpg`, web copies made 9 Dec 2026) and the bee illustration (`bee.png`, 2 Dec 2026).
+The images are the Liberti Lab's own artwork, made for the lab and used with permission: the "We'll bee right back!" illustration (`bee-right-back.jpg` and `bee-right-back-share.jpg`, web copies made 9 Dec 2026) and the bee illustration (`bee.png`, 2 Dec 2026). The illustration also shows the University of Geneva logo, as the lab's website does.
