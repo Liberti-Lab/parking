@@ -67,7 +67,19 @@
     }
     .wings { left: 48.25%;  top: 42.25%;   width: 35%;   transform-origin: 2.68% 25%; }
     .leg   { left: 49.375%; top: 51.5625%; width: 17.5%; transform-origin: 7.98% 33.89%; }
-    main { -webkit-tap-highlight-color: transparent; }
+    /* On phones, pressing and dragging a finger over the picture works like
+       a cursor: no save-image menu or text selection on a long press, and
+       one-finger drags go to the script (pinch zoom still works). */
+    main {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: pinch-zoom;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    main > img {
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+    }
 
     /* The two logos sit on the background in percent of the 3500 x 3500
        artwork (Design/BeeRightBack.svg), so they scale with it. */
@@ -118,12 +130,12 @@
 <!-- ontouchstart lets iPhones and iPads show the pressed glow (:active). -->
 <body ontouchstart="">
   <main>
-    <img class="background" src="bee-right-back-background.jpg" width="1600" height="1600" alt="We'll bee right back! A cartoon bumblebee in front of red rings.">
-    <img class="layer" src="bee-body.png" width="1600" height="1600" alt="">
-    <img class="wings" src="bee-wings.png" width="560" height="140" alt="">
-    <img class="layer" src="bee-head.png" width="1600" height="1600" alt="">
-    <img class="leg" src="bee-leg.png" width="280" height="335" alt="">
-    <img class="layer" src="bee-right-back-text.png" width="1600" height="1600" alt="">
+    <img class="background" draggable="false" src="bee-right-back-background.jpg" width="1600" height="1600" alt="We'll bee right back! A cartoon bumblebee in front of red rings.">
+    <img class="layer" draggable="false" src="bee-body.png" width="1600" height="1600" alt="">
+    <img class="wings" draggable="false" src="bee-wings.png" width="560" height="140" alt="">
+    <img class="layer" draggable="false" src="bee-head.png" width="1600" height="1600" alt="">
+    <img class="leg" draggable="false" src="bee-leg.png" width="280" height="335" alt="">
+    <img class="layer" draggable="false" src="bee-right-back-text.png" width="1600" height="1600" alt="">
     <a class="unige" href="https://www.unige.ch/"><img src="unige-logo.png" width="824" height="264" alt="University of Geneva"></a>
     <a class="liberti" href="https://genev.unige.ch/fr/research/laboratory/joanito-liberti"><img src="liberti-logo.png" width="790" height="405" alt="Liberti Lab at the University of Geneva"></a>
   </main>
@@ -222,6 +234,17 @@
       document.addEventListener("pointercancel", release);
       document.documentElement.addEventListener("pointerleave", function () {
         pointer = null; pressed = false; wake();
+      });
+    })();
+
+    // A long press on the picture with a finger opens no menu (Android);
+    // iPhones are covered by -webkit-touch-callout above. The logo links keep
+    // their menu, and right-click on a computer is unchanged.
+    (function () {
+      var main = document.querySelector("main"), lastType = "mouse";
+      main.addEventListener("pointerdown", function (e) { lastType = e.pointerType; });
+      main.addEventListener("contextmenu", function (e) {
+        if (lastType !== "mouse" && !e.target.closest("a")) e.preventDefault();
       });
     })();
   </script>
