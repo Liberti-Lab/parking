@@ -25,7 +25,9 @@
     @property --pulse { syntax: "<number>"; inherits: false; initial-value: 0.25; }
     @property --level { syntax: "<number>"; inherits: false; initial-value: 0; }
 
-    html, body { height: 100%; margin: 0; }
+    /* The picture always fits the window, so the page never scrolls; this
+       also stops a moving wing or a pressed logo from adding scrollbars. */
+    html, body { height: 100%; margin: 0; overflow: hidden; }
     body {
       background: #330007;
       display: flex;
@@ -41,6 +43,31 @@
       width: 100%;
       height: auto;
     }
+
+    /* The bee and the title are transparent layers cut from
+       Design/BeeRightBack.svg, stacked in its order: body, wings, head,
+       raised leg, then the title on top. */
+    .layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+    /* The wings and the back leg are cropped to their own boxes (in pixels
+       of the 1600 x 1600 layers) and turned by the script below.
+       Wings: x 772, y 676, 560 x 140; they pivot on the dark dot where
+       they meet the body. Leg: x 790, y 825, 280 x 335; it pivots on the
+       design file's Pivot_Point marker (x 812, y 938.5). */
+    .wings, .leg {
+      position: absolute;
+      height: auto;
+      pointer-events: none;
+      will-change: transform;
+    }
+    .wings { left: 48.25%;  top: 42.25%;   width: 35%;   transform-origin: 2.68% 25%; }
+    .leg   { left: 49.375%; top: 51.5625%; width: 17.5%; transform-origin: 7.98% 33.89%; }
+    main { -webkit-tap-highlight-color: transparent; }
 
     /* The two logos sit on the background in percent of the 3500 x 3500
        artwork (Design/BeeRightBack.svg), so they scale with it. */
@@ -92,8 +119,111 @@
 <body ontouchstart="">
   <main>
     <img class="background" src="bee-right-back-background.jpg" width="1600" height="1600" alt="We'll bee right back! A cartoon bumblebee in front of red rings.">
+    <img class="layer" src="bee-body.png" width="1600" height="1600" alt="">
+    <img class="wings" src="bee-wings.png" width="560" height="140" alt="">
+    <img class="layer" src="bee-head.png" width="1600" height="1600" alt="">
+    <img class="leg" src="bee-leg.png" width="280" height="335" alt="">
+    <img class="layer" src="bee-right-back-text.png" width="1600" height="1600" alt="">
     <a class="unige" href="https://www.unige.ch/"><img src="unige-logo.png" width="824" height="264" alt="University of Geneva"></a>
     <a class="liberti" href="https://genev.unige.ch/fr/research/laboratory/joanito-liberti"><img src="liberti-logo.png" width="790" height="405" alt="Liberti Lab at the University of Geneva"></a>
   </main>
+  <script>
+    // The bee reacts to how close the cursor (or a finger) is.
+    // Far away it is still. Coming closer, its wings start to flutter, faster
+    // and wider the closer you get, and near it the back leg slowly lifts,
+    // as bumblebees do when threatened. With the cursor on the bee, or
+    // while pressing on it, both are at their maximum.
+    (function () {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      var main = document.querySelector("main");
+      var wings = document.querySelector(".wings");
+      var leg = document.querySelector(".leg");
+
+      // The bee as an ellipse, in fractions of the picture's width and height.
+      var BEE = { cx: 0.52, cy: 0.56, rx: 0.31, ry: 0.16 };
+      var REACH = 0.3;       // the bee starts to react this far (fraction of the width) outside it
+      var LEG_START = 0.35;  // the leg starts lifting once the flutter passes this level
+      var LEG_ANGLE = -50;   // degrees, fully raised
+      var WING_SWING = 6;    // degrees each way at full flutter
+      var WING_TILT = -3;    // degrees the wings lift on average at full flutter
+      var MIN_HZ = 2, MAX_HZ = 8;  // wingbeats per second, just starting and at full flutter
+
+      var pointer = null, pressed = false;
+      var flutter = 0, lift = 0, phase = 0, last = 0, running = false;
+
+      function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+      function smooth(v) { return v * v * (3 - 2 * v); }
+
+      // How near the pointer is, from 0 (out of reach) to 1 (on the bee).
+      function nearness() {
+        if (pressed) return 1;
+        if (!pointer) return 0;
+        var r = main.getBoundingClientRect();
+        var x = (pointer.x - r.left) / r.width - BEE.cx;
+        var y = (pointer.y - r.top) / r.width - BEE.cy * r.height / r.width;
+        var ry = BEE.ry * r.height / r.width;
+        var dist = Math.sqrt(x * x + y * y);
+        if (dist === 0) return 1;
+        var edge = 1 / Math.sqrt(Math.pow(x / dist / BEE.rx, 2) + Math.pow(y / dist / ry, 2));
+        return smooth(clamp(1 - (dist - edge) / REACH));
+      }
+
+      function onBee(e) {
+        var r = main.getBoundingClientRect();
+        var x = ((e.clientX - r.left) / r.width - BEE.cx) / BEE.rx;
+        var y = ((e.clientY - r.top) / r.height - BEE.cy) / BEE.ry;
+        return x * x + y * y <= 1;
+      }
+
+      // Ease a value toward its target: quicker going up than coming down.
+      function ease(value, target, dt, up, down) {
+        var k = 1 - Math.exp(-dt / (target > value ? up : down));
+        return value + (target - value) * k;
+      }
+
+      function frame(now) {
+        var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+        last = now;
+        var target = nearness();
+        flutter = ease(flutter, target, dt, 0.35, 0.6);
+        lift = ease(lift, clamp((target - LEG_START) / (1 - LEG_START)), dt, 0.6, 0.9);
+
+        phase += 2 * Math.PI * (MIN_HZ + (MAX_HZ - MIN_HZ) * flutter) * dt;
+        var wingAngle = flutter * (WING_TILT + WING_SWING * Math.sin(phase));
+        wings.style.transform = "rotate(" + wingAngle.toFixed(2) + "deg)";
+        leg.style.transform = "rotate(" + (LEG_ANGLE * smooth(lift)).toFixed(2) + "deg)";
+
+        if (target === 0 && flutter < 0.002 && lift < 0.002) {
+          wings.style.transform = leg.style.transform = "";
+          flutter = lift = 0; running = false; last = 0;
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function wake() {
+        if (!running) { running = true; requestAnimationFrame(frame); }
+      }
+
+      document.addEventListener("pointermove", function (e) {
+        pointer = { x: e.clientX, y: e.clientY }; wake();
+      });
+      document.addEventListener("pointerdown", function (e) {
+        pointer = { x: e.clientX, y: e.clientY };
+        pressed = onBee(e); wake();
+      });
+      function release(e) {
+        pressed = false;
+        if (e.pointerType !== "mouse") pointer = null;
+        wake();
+      }
+      document.addEventListener("pointerup", release);
+      document.addEventListener("pointercancel", release);
+      document.documentElement.addEventListener("pointerleave", function () {
+        pointer = null; pressed = false; wake();
+      });
+    })();
+  </script>
 </body>
 </html>
