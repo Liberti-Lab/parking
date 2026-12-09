@@ -18,6 +18,11 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="bee.png">
   <style>
+    /* --pulse breathes on its own; --boost rises on hover and press.
+       Registering them lets the browser animate them smoothly. */
+    @property --pulse { syntax: "<number>"; inherits: false; initial-value: 0.3; }
+    @property --boost { syntax: "<number>"; inherits: false; initial-value: 0; }
+
     html, body { height: 100%; margin: 0; }
     body {
       background: #330007;
@@ -25,16 +30,68 @@
       align-items: center;
       justify-content: center;
     }
-    img {
-      display: block;
+    main {
+      position: relative;
       width: min(92vw, 92vh);
+    }
+    main img { display: block; }
+    .background {
+      width: 100%;
       height: auto;
+    }
+
+    /* The two logos sit on the background in percent of the 3500 x 3500
+       artwork (Design/BeeRightBack.svg), so they scale with it. */
+    main a {
+      position: absolute;
+      border-radius: 8px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .unige   { left: 2.75%;  top: 90.26%; width: 23.54%; }
+    .liberti { left: 79.07%; top: 87.64%; width: 18.64%; }
+    main a img {
+      width: 100%;
+      height: auto;
+      --g: calc(var(--pulse) + var(--boost));
+      /* A white glow cut to the logo's own shape: a tight inner halo
+         and a wider soft one. */
+      filter:
+        drop-shadow(0 0 calc(var(--g) * 0.5vmin) rgba(255, 255, 255, calc(var(--g) * 0.7)))
+        drop-shadow(0 0 calc(var(--g) * 1.8vmin) rgba(255, 255, 255, calc(var(--g) * 0.45)));
+      animation: glow-pulse 4s ease-in-out infinite alternate;
+      transition: --boost 0.45s ease, transform 0.45s ease;
+    }
+    /* Hover (or keyboard focus): stronger. */
+    main a:hover img,
+    main a:focus-visible img {
+      --boost: 0.5;
+      transform: scale(1.03);
+    }
+    /* Pressed: strongest; on release it eases back to the hover level. */
+    main a:active img {
+      --boost: 1;
+      transform: scale(1.06);
+      transition-duration: 0.12s;
+    }
+    main a:focus-visible {
+      outline: 3px solid #ffffff;
+      outline-offset: 4px;
+    }
+    @keyframes glow-pulse {
+      from { --pulse: 0.15; }
+      to   { --pulse: 0.5; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main a img { animation: none; transition: none; }
     }
   </style>
 </head>
-<body>
+<!-- ontouchstart lets iPhones and iPads show the pressed glow (:active). -->
+<body ontouchstart="">
   <main>
-    <img src="bee-right-back.jpg" width="1600" height="1600" alt="We'll bee right back! A cartoon bumblebee in front of red rings, with the University of Geneva and Liberti Lab logos.">
+    <img class="background" src="bee-right-back-background.jpg" width="1600" height="1600" alt="We'll bee right back! A cartoon bumblebee in front of red rings.">
+    <a class="unige" href="https://www.unige.ch/"><img src="unige-logo.png" width="824" height="264" alt="University of Geneva"></a>
+    <a class="liberti" href="https://genev.unige.ch/fr/research/laboratory/joanito-liberti"><img src="liberti-logo.png" width="790" height="405" alt="Liberti Lab at the University of Geneva"></a>
   </main>
 </body>
 </html>
